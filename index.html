@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinHero: Kingdom of Gold</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --main-bg: #1a1a2e;
+            --card-bg: #16213e;
+            --accent: #e94560;
+            --gold: #fbc531;
+            --text: #ffffff;
+        }
+
+        body {
+            background-color: var(--main-bg);
+            color: var(--text);
+            font-family: 'Segoe UI', sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        #castle-display {
+            font-size: 80px;
+            margin: 20px 0;
+            transition: transform 0.3s;
+        }
+
+        .stats-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .health-bar-container {
+            background: #444;
+            height: 20px;
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        #health-fill {
+            background: linear-gradient(90deg, #ff4d4d, #2ecc71);
+            height: 100%;
+            width: 100%;
+            transition: width 0.5s ease-in-out;
+        }
+
+        input[type="number"] {
+            width: 80%;
+            padding: 12px;
+            border-radius: 10px;
+            border: none;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 85%;
+            font-size: 18px;
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .history {
+            font-size: 14px;
+            color: #888;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="stats-card">
+        <div id="user-greeting">Вітаю, Лорде!</div>
+        <div id="castle-display">🏰</div>
+        <div id="status-text">Ваше королівство процвітає</div>
+        
+        <div class="health-bar-container">
+            <div id="health-fill"></div>
+        </div>
+        <div>Бюджет: <span id="current-balance">0</span> / <span id="daily-limit">500</span> грн</div>
+    </div>
+
+    <div class="action-area">
+        <input type="number" id="expense-amount" placeholder="Сума витрати (грн)">
+        <button class="btn" onclick="addExpense()">Нагодувати Дракона 🐉</button>
+    </div>
+
+    <div class="history" id="history-log">
+        Сьогодні без витрат
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+
+        // Початкові налаштування
+        let dailyLimit = 500; // Можна буде змінити в налаштуваннях
+        let currentExpenses = parseFloat(localStorage.getItem('expenses')) || 0;
+
+        function init() {
+            if (tg.initDataUnsafe.user) {
+                document.getElementById('user-greeting').innerText = `Вітаю, ${tg.initDataUnsafe.user.first_name}!`;
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            const balanceElement = document.getElementById('current-balance');
+            const castle = document.getElementById('castle-display');
+            const status = document.getElementById('status-text');
+            const healthFill = document.getElementById('health-fill');
+
+            balanceElement.innerText = currentExpenses;
+            
+            // Логіка стану замку
+            let remainingPercent = ((dailyLimit - currentExpenses) / dailyLimit) * 100;
+            if (remainingPercent < 0) remainingPercent = 0;
+
+            healthFill.style.width = remainingPercent + "%";
+
+            if (currentExpenses === 0) {
+                castle.innerText = "🏰";
+                status.innerText = "Королівство у безпеці";
+                status.style.color = "#2ecc71";
+            } else if (currentExpenses <= dailyLimit) {
+                castle.innerText = "🏘️";
+                status.innerText = "Дракон кружляє поруч...";
+                status.style.color = var(--gold);
+            } else {
+                castle.innerText = "🔥🏰🔥";
+                status.innerText = "ЗАМОК ПАЛАЄ! Витрати перевищені!";
+                status.style.color = var(--accent);
+                tg.HapticFeedback.notificationOccurred('error');
+            }
+        }
+
+        function addExpense() {
+            const input = document.getElementById('expense-amount');
+            const amount = parseFloat(input.value);
+
+            if (isNaN(amount) || amount <= 0) return;
+
+            currentExpenses += amount;
+            localStorage.setItem('expenses', currentExpenses);
+            
+            // Вібрація Telegram
+            tg.HapticFeedback.impactOccurred('medium');
+            
+            input.value = '';
+            document.getElementById('history-log').innerText = `Остання витрата: -${amount} грн`;
+            
+            updateUI();
+        }
+
+        init();
+    </script>
+</body>
+</html>
